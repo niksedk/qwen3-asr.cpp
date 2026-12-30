@@ -11,6 +11,7 @@
 #include <sstream>
 #include <ggml-impl.h>
 #include "backend_util.h"
+#include <cstdlib>
 
 #define QWEN3_FA_MAX_NODES 16384
 
@@ -466,7 +467,7 @@ bool ForcedAligner::load_tensor_data(const std::string & path, gguf_context * ct
         }
     }
 
-    if (gpu_dev && !gpu_is_unified) {
+    if (gpu_dev && (!gpu_is_unified || std::getenv("QWEN_USE_VRAM"))) {
         // Discrete GPU: allocate device-local weights and upload the mmap'd data.
         ggml_backend_t backend = ggml_backend_dev_init(gpu_dev, nullptr);
         if (backend) {
@@ -1085,7 +1086,7 @@ ggml_cgraph * ForcedAligner::build_decoder_graph(
         ggml_tensor * Vfa = ggml_cast(ctx0, ggml_permute(ctx0, Vcur, 0, 2, 1, 3), GGML_TYPE_F16);
         
         cur = ggml_flash_attn_ext(ctx0, Qfa, Kfa, Vfa, causal_mask, KQscale, 0.0f, 0.0f);
-        ggml_flash_attn_ext_set_prec(cur, GGML_PREC_F32);
+        ggml_prec_set_acc(cur, GGML_PREC_F32);
         cur = ggml_reshape_2d(ctx0, cur, n_head * head_dim, n_tokens);
         
         cur = ggml_mul_mat(ctx0, layer.attn_output, cur);

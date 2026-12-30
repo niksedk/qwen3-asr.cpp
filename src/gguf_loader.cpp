@@ -1,5 +1,6 @@
 #include "gguf_loader.h"
 #include "backend_util.h"
+#include <cstdlib>
 
 #include <cstdio>
 #include <cstring>
@@ -237,6 +238,20 @@ bool GGUFLoader::create_tensors(gguf_context * ctx, audio_encoder_model & model)
         }
     }
     
+    // Other Qwen GGUF conversions can use a different tensor naming scheme.
+    // Reject them before an absent weight reaches a GGML graph operation.
+    if (!model.conv2d1_w || !model.conv2d2_w || !model.conv2d3_w) {
+        error_msg_ = "Incompatible ASR GGUF: missing encoder convolution weights";
+        return false;
+    }
+    for (size_t i = 0; i < model.layers.size(); ++i) {
+        const auto & layer = model.layers[i];
+        if (!layer.attn_q_w || !layer.attn_k_w || !layer.attn_v_w ||
+            !layer.attn_out_w || !layer.ffn_up_w || !layer.ffn_down_w) {
+            error_msg_ = "Incomplete ASR encoder weights in layer " + std::to_string(i);
+            return false;
+        }
+    }
     return true;
 }
 
@@ -285,7 +300,7 @@ bool GGUFLoader::load_tensor_data(const std::string & path, gguf_context * ctx,
         }
     }
 
-    if (gpu_dev && !gpu_is_unified) {
+    if (gpu_dev && (!gpu_is_unified || std::getenv("QWEN_USE_VRAM"))) {
         // Discrete GPU: allocate device-local weights and upload the mmap'd data.
         ggml_backend_t backend = ggml_backend_dev_init(gpu_dev, nullptr);
         if (backend) {

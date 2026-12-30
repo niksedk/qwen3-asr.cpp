@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <ggml-impl.h>
 #include "backend_util.h"
+#include <cstdlib>
 
 #define QWEN3_ASR_MAX_NODES 8192
 
@@ -325,7 +326,7 @@ bool TextDecoder::load_tensor_data(const std::string & path, gguf_context * ctx)
         }
     }
 
-    if (gpu_dev && !gpu_is_unified) {
+    if (gpu_dev && (!gpu_is_unified || std::getenv("QWEN_USE_VRAM"))) {
         // Discrete GPU: allocate device-local weights and upload the mmap'd data.
         ggml_backend_t backend = ggml_backend_dev_init(gpu_dev, nullptr);
         if (backend) {
@@ -608,7 +609,7 @@ struct ggml_cgraph * TextDecoder::build_graph(
         V = ggml_permute(ctx0, V, 0, 2, 1, 3);
         
         cur = ggml_flash_attn_ext(ctx0, Qfa, K, V, fa_mask, KQscale, 0.0f, 0.0f);
-        ggml_flash_attn_ext_set_prec(cur, GGML_PREC_F32);
+        ggml_prec_set_acc(cur, GGML_PREC_F32);
         cur = ggml_reshape_2d(ctx0, cur, n_head * head_dim, n_tokens);
         
         cur = ggml_mul_mat(ctx0, layer.attn_output, cur);

@@ -203,6 +203,10 @@ if (QWEN3_ASR_TEST)
     target_link_libraries(test_tokenization PRIVATE qwen3-asr ggml Threads::Threads)
 
     add_test(NAME test_tokenization COMMAND test_tokenization)
+    add_executable(test_incompatible_gguf tests/test_incompatible_gguf.cpp)
+    target_include_directories(test_incompatible_gguf PRIVATE ggml/include include src)
+    target_link_libraries(test_incompatible_gguf PRIVATE qwen3-asr ggml Threads::Threads)
+    add_test(NAME test_incompatible_gguf COMMAND test_incompatible_gguf)
 endif ()
 
 install(TARGETS qwen3-asr qwen3-asr-cli qwen3-asr-server

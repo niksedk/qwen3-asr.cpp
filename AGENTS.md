@@ -108,6 +108,12 @@ Memory: ~247 MB RSS, ~294 MB Metal
 - Audio must be 16kHz mono PCM (conversion required otherwise)
 - Server `--convert` shells out to ffmpeg for uploaded non-WAV audio; without it, uploads must already be 16kHz mono PCM WAV
 
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `QWEN_USE_VRAM` | unset | When set, request device-local weights even on Metal. Discrete GPUs already use device-local weights by default. |
+
 ### File Organization
 
 - Headers (`.h`) contain public API and documentation

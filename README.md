@@ -245,6 +245,19 @@ Convert audio with ffmpeg:
 ffmpeg -i input.mp3 -ar 16000 -ac 1 -c:a pcm_s16le output.wav
 ```
 
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `QWEN_USE_VRAM` | unset | When set, request device-local weights even on Metal. Discrete GPUs already use device-local weights by default. |
+
+How to use:
+
+```bash
+export QWEN_USE_VRAM=1
+qwen3-asr-cli -m models/qwen3-asr-0.6b-f16.gguf -f audio.wav
+```
+
 ## Performance Profiling
 
 Build with timing instrumentation to see detailed breakdowns:
@@ -297,7 +310,7 @@ This project is licensed under the MIT License. See LICENSE for details.
 
 ## Acknowledgments
 
-- [GGML](https://github.com/ggerganov/ggml) - Tensor library for machine learning
+- [GGML](https://github.com/ggml-org/ggml) - Tensor library for machine learning
 - [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) - Original model by Alibaba
 - [Qwen3-ForcedAligner](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) - Original aligner model by Alibaba
 
